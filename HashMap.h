@@ -101,6 +101,8 @@ private:
     void rehash(std::size_t newBucketCount);
 
     // Add your own private members below this line.
+
+    
 };
 
 #include "HashMap.tpp"

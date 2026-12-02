@@ -96,6 +96,16 @@ private:
     std::size_t size_ = 0;
 
     // Add your own private members below this line.
+    //helper to remove node n and the nodes below it
+    void clear(Node* n);
+
+    Node* insert(Node* n, const K& key, const  V& value);
+
+    int height(Node* n) const;
+
+    void getKeys(Node* n, std::vector<K>& out) const;
+
+    bool isRed(Node* n) const;
 };
 
 #include "TreeMap.tpp"

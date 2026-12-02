@@ -89,6 +89,14 @@ int main(int argc, char* argv[]) {
         std::ofstream out("hash_growth.csv");
         out << "n,bucket_count,load_factor,longest_chain\n";
         // TODO
+        HashMap<int> m;
+
+        for (std::size_t i = 0; i < N; i++){
+            m.put(keys[i], static_cast<int>(i));
+            if ((i + 1) % 1000 == 0){
+                out << (i + 1) << "," << m.bucketCount() << "," << m.loadFactor() << "," << m.longestChain() << "\n";
+            }
+        }
     }
 
     // E2: Hash quality. For both weakHash and HashMap<int>::hashString,
@@ -99,7 +107,46 @@ int main(int argc, char* argv[]) {
         std::ofstream out("hash_quality.csv");
         out << "hash,chain_length,bucket_count\n";   // hash is "weak" or "mine"
         // TODO
-    }
+        {
+            std::vector<int> counts;
+            counts.resize(65536, 0);
+
+            for (std::size_t i = 0; i < N; i++){
+                std::size_t b = weakHash(keys[i]) % 65536;
+                counts[b]++;
+            }
+
+            int maxLength = *std::max_element(counts.begin(), counts.end());
+            std::vector<int> freq;
+            freq.resize(maxLength + 1, 0);
+            for (std::size_t b = 0; b<counts.size(); b++){
+                freq[counts[b]]++;
+            }
+
+            for (std::size_t len = 0; len < freq.size(); len++){
+                if (freq[len] > 0){
+                    out << "weak," << len << "," << freq[len] << "\n";
+                }
+            }
+        }
+        {
+            std::vector<int> counts;
+            counts.resize(65536, 0);
+            for (std::size_t i = 0; i < N; i++){
+                std::size_t b = HashMap<int>::hashString(keys[i]) % 65536;
+                counts[b]++;
+            }
+            int maxLength = *std::max_element(counts.begin(), counts.end());
+            std::vector<int> freq;
+            freq.resize(maxLength + 1, 0);
+            for (std::size_t b = 0; b < counts.size(); b++){
+                freq[counts[b]]++;
+            }
+            for (std::size_t len = 0; len < freq.size(); len++){
+                if (freq[len] > 0) out << "mine," << len << "," << freq[len] << "\n";
+            }
+        }
+    }   
 
     // E3: Tree height. For n = 2^10, 2^11, ..., 2^17, build a TreeMap<int,int>
     // from keys 0..n-1 inserted (a) in ascending order and (b) in the order
@@ -108,7 +155,25 @@ int main(int argc, char* argv[]) {
         std::ofstream out("tree_height.csv");
         out << "n,order,height,log2_n,bound_2log2_n_plus_1\n";  // order is "sorted" or "random"
         // TODO
+        for (int n = 1024; n <= 131072; n *= 2){
+            {
+                TreeMap<int,int> t;
+                for (int k = 0; k < n; k++){
+                    t.put(k, k);
+                }
+                out << n << ",sorted," << t.height() << "," << std::log2(n) << "," << 2 * std::log2(n + 1) << "\n";
+        }
+        {
+            TreeMap<int, int> t;
+            std::vector<int> order = shuffledInts(seed, n);
+            for (std::size_t i = 0; i < order.size(); i++) {
+                t.put(order[i], order[i]);
+            }
+            out << n << ",random," << t.height() << "," << std::log2(n)
+                << "," << 2 * std::log2(n + 1) << "\n";
+        }
     }
+}
 
     // E4: Timing. Using the N string keys, time (a) putting every key and
     // (b) getting every key, for HashMap<int> and TreeMap<std::string,int>.
@@ -117,7 +182,40 @@ int main(int argc, char* argv[]) {
         std::ofstream out("timing.csv");
         out << "structure,operation,n,median_seconds\n";  // structure is "hash" or "tree"; operation is "put" or "get"
         // TODO
+        auto median3 = [](std::vector<double> t){
+            std::sort(t.begin(), t.end());
+            return t[1];
+        };
+        long long sink = 0;
+
+       std::vector<double> hashPut, hashGet;
+    for (int rep = 0; rep < 3; rep++) {
+        HashMap<int> h;                                   
+        hashPut.push_back(timeIt([&]() {
+            for (std::size_t i = 0; i < N; i++) h.put(keys[i], static_cast<int>(i));
+        }));
+        hashGet.push_back(timeIt([&]() {
+            for (std::size_t i = 0; i < N; i++) sink += h.get(keys[i]).value();
+        }));
     }
+    out << "hash,put," << N << "," << median3(hashPut) << "\n";
+    out << "hash,get," << N << "," << median3(hashGet) << "\n";
+
+    std::vector<double> treePut, treeGet;
+    for (int rep = 0; rep < 3; rep++) {
+        TreeMap<std::string, int> t;
+        treePut.push_back(timeIt([&]() {
+            for (std::size_t i = 0; i < N; i++) t.put(keys[i], static_cast<int>(i));
+        }));
+        treeGet.push_back(timeIt([&]() {
+            for (std::size_t i = 0; i < N; i++) sink += t.get(keys[i]).value();
+        }));
+    }
+    out << "tree,put," << N << "," << median3(treePut) << "\n";
+    out << "tree,get," << N << "," << median3(treeGet) << "\n";
+
+    std::cout << "(checksum " << sink << ")\n";
+}
 
     std::cout << "Wrote hash_growth.csv, hash_quality.csv, tree_height.csv, timing.csv\n";
     return 0;

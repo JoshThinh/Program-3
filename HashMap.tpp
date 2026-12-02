@@ -18,7 +18,7 @@ HashMap<V>::HashMap(std::size_t initialBuckets) {
 template <class V>
 HashMap<V>::~HashMap() {
     // TODO
-    for (int i = 0; i < buckets_.size(); i++){
+    for (std::size_t i = 0; i < buckets_.size(); i++){
         Node* curr = buckets_[i];
         while (curr != nullptr){
             Node* nxt = curr -> next;
@@ -61,7 +61,7 @@ std::optional<V> HashMap<V>::get(const std::string& key) const {
         }
         curr = curr -> next;
     }
-    return nullopt;
+    return std::nullopt;
 }
 
 template <class V>

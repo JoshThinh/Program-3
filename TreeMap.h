@@ -106,6 +106,12 @@ private:
     void getKeys(Node* n, std::vector<K>& out) const;
 
     bool isRed(Node* n) const;
+
+    Node* rotateLeft(Node* h);
+
+    Node* rotateRight(Node* h);
+
+    void flipColors(Node* h);
 };
 
 #include "TreeMap.tpp"

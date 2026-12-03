@@ -178,44 +178,102 @@ int main(int argc, char* argv[]) {
     // E4: Timing. Using the N string keys, time (a) putting every key and
     // (b) getting every key, for HashMap<int> and TreeMap<std::string,int>.
     // Repeat each measurement 3 times and report the median.
-    {
+        {
         std::ofstream out("timing.csv");
-        out << "structure,operation,n,median_seconds\n";  // structure is "hash" or "tree"; operation is "put" or "get"
+        out << "structure,operation,n,median_seconds\n"; 
         // TODO
-        auto median3 = [](std::vector<double> t){
-            std::sort(t.begin(), t.end());
-            return t[1];
+
+        auto median = [](std::vector<double> times) {      
+            std::sort(times.begin(), times.end());          
+            return times[1];                               
         };
-        long long sink = 0;
 
-       std::vector<double> hashPut, hashGet;
-    for (int rep = 0; rep < 3; rep++) {
-        HashMap<int> h;                                   
-        hashPut.push_back(timeIt([&]() {
-            for (std::size_t i = 0; i < N; i++) h.put(keys[i], static_cast<int>(i));
-        }));
-        hashGet.push_back(timeIt([&]() {
-            for (std::size_t i = 0; i < N; i++) sink += h.get(keys[i]).value();
-        }));
+        // HashMap put
+        {
+            std::vector<double> times;
+
+            for (int trial = 0; trial < 3; ++trial) {
+                HashMap<int> map;
+                times.push_back(timeIt([&]() {     
+                    for (std::size_t i = 0; i < keys.size(); ++i) {
+                        map.put(keys[i], static_cast<int>(i));
+                    }
+                }));
+            }
+            out << "hash,put," << N << "," << median(times) << "\n";
+        }
+
+        // HashMap get
+        {
+            std::vector<double> times;
+
+            for (int trial = 0; trial < 3; ++trial) {
+                HashMap<int> map;
+
+                for (std::size_t i = 0; i < keys.size(); ++i) {
+                    map.put(keys[i], static_cast<int>(i));
+                }
+                std::size_t found = 0;
+
+                times.push_back(timeIt([&]() {
+                    for (const std::string& key : keys) {
+                        if (map.get(key).has_value()) {     
+                            found++;
+                        }
+                    }
+                }));
+
+                if (found != N) {
+                    std::cerr << "hash get: only found " << found << " of " << N << " keys\n";
+                }
+            }
+            out << "hash,get," << N << "," << median(times) << "\n";
+        }
+
+        // TreeMap put
+        {
+            std::vector<double> times;
+
+            for (int trial = 0; trial < 3; ++trial) {
+                TreeMap<std::string, int> tree;
+
+                times.push_back(timeIt([&]() {
+                    for (std::size_t i = 0; i < keys.size(); ++i) {
+                        tree.put(keys[i], static_cast<int>(i));
+                    }
+                }));
+            }
+            out << "tree,put," << N << "," << median(times) << "\n";
+        }
+
+        // TreeMap get
+        {
+            std::vector<double> times;
+
+            for (int trial = 0; trial < 3; ++trial) {
+                TreeMap<std::string, int> tree;
+
+                for (std::size_t i = 0; i < keys.size(); ++i) {
+                    tree.put(keys[i], static_cast<int>(i));
+                }
+                std::size_t found = 0;
+
+                times.push_back(timeIt([&]() {
+                    for (const std::string& key : keys) {
+                        if (tree.get(key).has_value()) {
+                            found++;
+                        }
+                    }
+                }));
+
+                // same check as the hash get above
+                if (found != N) {
+                    std::cerr << "tree get: only found " << found << " of " << N << " keys\n";
+                }
+            }
+            out << "tree,get," << N << "," << median(times) << "\n";
+        }
     }
-    out << "hash,put," << N << "," << median3(hashPut) << "\n";
-    out << "hash,get," << N << "," << median3(hashGet) << "\n";
-
-    std::vector<double> treePut, treeGet;
-    for (int rep = 0; rep < 3; rep++) {
-        TreeMap<std::string, int> t;
-        treePut.push_back(timeIt([&]() {
-            for (std::size_t i = 0; i < N; i++) t.put(keys[i], static_cast<int>(i));
-        }));
-        treeGet.push_back(timeIt([&]() {
-            for (std::size_t i = 0; i < N; i++) sink += t.get(keys[i]).value();
-        }));
-    }
-    out << "tree,put," << N << "," << median3(treePut) << "\n";
-    out << "tree,get," << N << "," << median3(treeGet) << "\n";
-
-    std::cout << "(checksum " << sink << ")\n";
-}
 
     std::cout << "Wrote hash_growth.csv, hash_quality.csv, tree_height.csv, timing.csv\n";
     return 0;

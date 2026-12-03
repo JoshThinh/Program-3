@@ -1,0 +1,5 @@
+structure,operation,n,median_seconds
+hash,put,200000,0.0119478
+hash,get,200000,0.00418979
+tree,put,200000,0.0371173
+tree,get,200000,0.0289827

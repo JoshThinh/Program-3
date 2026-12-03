@@ -276,6 +276,15 @@ static void testTreeMapStringKeys() {
     CHECK(!t.floorKey("aaa").has_value());
 }
 
+static void testTreeMapHandTrace() {
+    TreeMap<int, int> t;
+    int input[] = {41, 38, 31, 12, 19, 8, 45, 50, 47};
+    for (int k : input) t.put(k, k);
+    std::vector<int> expected = {8, 12, 19, 31, 38, 41, 45, 47, 50};
+    CHECK(t.keys() == expected);
+    CHECK(t.height() == 3);
+}
+
 int main() {
     testHashMapEmpty();
     testHashMapPutGet();
@@ -295,6 +304,7 @@ int main() {
     testTreeMapMixedHeight();
     testTreeMapReplaceKeepsShape();
     testTreeMapStringKeys();
+    testTreeMapHandTrace();
 
     std::cout << (g_checks - g_failures) << " / " << g_checks
               << " checks passed\n";
